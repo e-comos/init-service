@@ -5,18 +5,28 @@
 // args: rdi, rsi, rdx, r10, r8, r9
 // return: rax
 
+static ipc_message_t ipc_send_buffer;
+
 int ipc_send_msg_msg(uint32_t type, uint32_t flags, uint32_t receiver_pid,
                      uint32_t data_len, const void* data) {
+    (void)flags;
+    if (data_len > IPC_MAX_DATA_SIZE || (data_len && !data))
+        return -1;
+
+    ipc_send_buffer.type = type;
+    ipc_send_buffer.target = receiver_pid;
+    ipc_send_buffer.size = data_len;
+    const uint8_t* src = (const uint8_t*)data;
+    for (uint32_t i = 0; i < data_len; i++)
+        ipc_send_buffer.data[i] = src[i];
+
     int64_t result;
     __asm__ volatile (
         "syscall"
         : "=a" (result)
         : "a" ((uint64_t)SYS_IPC_SEND_MSG),
-          "D" ((uint64_t)type),
-          "S" ((uint64_t)flags),
-          "d" ((uint64_t)receiver_pid),
-          "r" ((uint64_t)data_len),
-          "r" ((uint64_t)(unsigned long long)data)
+          "D" ((uint64_t)receiver_pid),
+          "S" ((uint64_t)&ipc_send_buffer)
         : "rcx", "r11", "memory"
     );
     return (int)result;
@@ -28,10 +38,10 @@ int ipc_receive_msg(ipc_message_t* msg, int timeout_ms) {
         "syscall"
         : "=a" (result)
         : "a" ((uint64_t)SYS_IPC_RECEIVE),
-          "D" ((uint64_t)(unsigned long long)msg),
-          "S" ((uint64_t)timeout_ms)
+          "D" ((uint64_t)msg)
         : "rcx", "r11", "memory"
     );
+    (void)timeout_ms;
     return (int)result;
 }
 

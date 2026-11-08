@@ -15,6 +15,7 @@ typedef int                int32_t;
 #define SYS_ADDRESS_MAP     4
 #define SYS_IRQ_WAIT        5
 #define SYS_THREAD_CREATE   8
+#define IPC_MAX_DATA_SIZE   4096
 // Process types
 #define PROCESS_TYPE_KERNEL     0
 #define PROCESS_TYPE_SERVICE    1
@@ -65,12 +66,12 @@ typedef struct {
 // IPC message
 typedef struct {
     uint32_t type;
-    uint32_t sender_pid;
-    uint32_t receiver_pid;
-    uint32_t data_len;
-    uint8_t  data[256];
-    uint64_t timestamp;
-    uint32_t flags;
+    uint32_t source;
+    uint32_t target;
+    uint32_t timestamp;
+    uint32_t size;
+    uint32_t sequence;
+    uint8_t  data[IPC_MAX_DATA_SIZE];
 } ipc_message_t;
 
 // Service registry entry

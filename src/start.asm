@@ -10,18 +10,10 @@ section .text
 _start:
     cld
 
-    ; Load stack pointer
-    mov rsp, stack_top
-
-    ; Jump straight to C code (ensure globals are initialized in .data)
+    ; Keep the user stack pointer supplied by the kernel.
     call main
 
 .hang:
     cli
     hlt
     jmp .hang
-
-section .data
-align 16
-    times 16384 db 0    ; 16KB stack
-stack_top:

@@ -26,7 +26,7 @@
 #define SCREEN_HEIGHT   25
 
 // Animation functions
-void show_boot_animation(void);
+int show_boot_animation(uint32_t display_pid);
 void clear_screen(void);
 void print_centered(const char* text, int row, uint8_t color);
 void draw_progress_bar(int progress, int row);

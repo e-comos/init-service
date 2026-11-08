@@ -2,8 +2,29 @@
 #include "../include/boot_themes.h"
 #include "../include/syscalls.h"
 
-// VGA text buffer
-static volatile uint16_t* vga_buffer = (uint16_t*)0xB8000;
+#define MSG_VGA_CLEAR       2
+#define MSG_VGA_WRITE_CELLS 3
+
+static uint16_t write_payload[2 + SCREEN_WIDTH];
+static int display_error;
+static uint32_t display_pid;
+
+static void write_cells(int x, int y, const uint16_t* cells, int count) {
+    if (display_error || x < 0 || x >= SCREEN_WIDTH ||
+        y < 0 || y >= SCREEN_HEIGHT || count < 0 ||
+        count > SCREEN_WIDTH - x)
+        return;
+
+    write_payload[0] = (uint16_t)x;
+    write_payload[1] = (uint16_t)y;
+    for (int i = 0; i < count; i++)
+        write_payload[i + 2] = cells[i];
+
+    if (ipc_send_msg_msg(MSG_VGA_WRITE_CELLS, 0, display_pid,
+                         (uint32_t)((count + 2) * sizeof(uint16_t)),
+                         write_payload) != 0)
+        display_error = -1;
+}
 
 // Manual delay without system calls
 void manual_delay(uint32_t count) {
@@ -19,20 +40,23 @@ int string_length(const char* str) {
 
 // Clear screen with black background
 void clear_screen(void) {
-    for (int i = 0; i < SCREEN_WIDTH * SCREEN_HEIGHT; i++) {
-        vga_buffer[i] = (COLOR_BLACK << 8) | ' ';
-    }
+    if (!display_error &&
+        ipc_send_msg_msg(MSG_VGA_CLEAR, 0, display_pid, 0, 0) != 0)
+        display_error = -1;
 }
 
 // Print text centered on screen
 void print_centered(const char* text, int row, uint8_t color) {
     int len = string_length(text);
+    if (row < 0 || row >= SCREEN_HEIGHT || len <= 0)
+        return;
+    if (len > SCREEN_WIDTH)
+        len = SCREEN_WIDTH;
     int start_col = (SCREEN_WIDTH - len) / 2;
-    int pos = row * SCREEN_WIDTH + start_col;
-    
-    for (int i = 0; text[i]; i++) {
-        vga_buffer[pos + i] = (color << 8) | text[i];
-    }
+    uint16_t cells[SCREEN_WIDTH];
+    for (int i = 0; i < len; i++)
+        cells[i] = (uint16_t)(((uint16_t)color << 8) | (uint8_t)text[i]);
+    write_cells(start_col, row, cells, len);
 }
 
 // Simple delay function without system calls
@@ -42,43 +66,26 @@ void delay(uint32_t ms) {
 
 // Draw animated progress dots
 void draw_progress_dots(int frame) {
-    // Clear dot area first
-    for (int r = 14; r <= 16; r++) {
-        for (int c = 25; c <= 55; c++) {
-            vga_buffer[r * SCREEN_WIDTH + c] = (COLOR_BLACK << 8) | ' ';
-        }
-    }
-    
     int dot_count = 10;
-    
-    // Row 1
-    for (int i = 0; i < dot_count; i++) {
-        int pos = 14 * SCREEN_WIDTH + 30 + i * 2;
-        if (i < (frame + 0) % (dot_count + 3)) {
-            vga_buffer[pos] = (COLOR_LIGHT_BLUE << 8) | 0xF9;
-        } else {
-            vga_buffer[pos] = (COLOR_DARK_GREY << 8) | 0xFA;
+    uint16_t cells[31];
+    const int rows[] = {14, 15, 16};
+    const int offsets[] = {0, 3, 6};
+    const uint8_t active_colors[] = {
+        COLOR_LIGHT_BLUE, COLOR_LIGHT_CYAN, COLOR_LIGHT_BLUE
+    };
+
+    for (int row = 0; row < 3; row++) {
+        for (int col = 0; col < 31; col++)
+            cells[col] = (uint16_t)((COLOR_BLACK << 8) | ' ');
+        for (int i = 0; i < dot_count; i++) {
+            uint8_t color = (i < (frame + offsets[row]) % (dot_count + 3))
+                                ? active_colors[row]
+                                : COLOR_DARK_GREY;
+            uint8_t glyph = color == COLOR_DARK_GREY ? 0xFA : 0xF9;
+            cells[5 + i * 2] =
+                (uint16_t)(((uint16_t)color << 8) | glyph);
         }
-    }
-    
-    // Row 2
-    for (int i = 0; i < dot_count; i++) {
-        int pos = 15 * SCREEN_WIDTH + 30 + i * 2;
-        if (i < (frame + 3) % (dot_count + 3)) {
-            vga_buffer[pos] = (COLOR_LIGHT_CYAN << 8) | 0xF9;
-        } else {
-            vga_buffer[pos] = (COLOR_DARK_GREY << 8) | 0xFA;
-        }
-    }
-    
-    // Row 3
-    for (int i = 0; i < dot_count; i++) {
-        int pos = 16 * SCREEN_WIDTH + 30 + i * 2;
-        if (i < (frame + 6) % (dot_count + 3)) {
-            vga_buffer[pos] = (COLOR_LIGHT_BLUE << 8) | 0xF9;
-        } else {
-            vga_buffer[pos] = (COLOR_DARK_GREY << 8) | 0xFA;
-        }
+        write_cells(25, rows[row], cells, 31);
     }
 }
 
@@ -86,27 +93,20 @@ void draw_progress_dots(int frame) {
 void draw_color_bar(int frame) {
     int bar_width = 20;
     int start_col = (SCREEN_WIDTH - bar_width) / 2;
-    int row = 16;
-    
-    // Clear bar area
-    for (int i = 0; i < bar_width; i++) {
-        vga_buffer[row * SCREEN_WIDTH + start_col + i] = (COLOR_BLACK << 8) | ' ';
-    }
-    
-    // Draw animated color segments
     int segment_width = 4;
     int colors[] = {COLOR_RED, COLOR_GREEN, COLOR_BLUE, COLOR_YELLOW, COLOR_MAGENTA};
-    
+    uint16_t cells[20];
+    for (int i = 0; i < bar_width; i++)
+        cells[i] = (uint16_t)((COLOR_BLACK << 8) | ' ');
+
     for (int i = 0; i < 5; i++) {
-        int seg_start = start_col + i * segment_width;
         int progress = (frame - i * 2) % (segment_width + 3);
-        
         for (int j = 0; j < segment_width && j < progress; j++) {
-            if (seg_start + j < start_col + bar_width) {
-                vga_buffer[row * SCREEN_WIDTH + seg_start + j] = (colors[i] << 8) | 0xDB;
-            }
+            int col = i * segment_width + j;
+            cells[col] = (uint16_t)(((uint16_t)colors[i] << 8) | 0xDB);
         }
     }
+    write_cells(start_col, 16, cells, bar_width);
 }
 
 // Dots theme animation
@@ -161,6 +161,12 @@ void show_boot_animation_theme(int theme) {
 }
 
 // Default animation (backwards compatibility)
-void show_boot_animation(void) {
+int show_boot_animation(uint32_t target_display_pid) {
+    if (target_display_pid == 0)
+        return -1;
+
+    display_error = 0;
+    display_pid = target_display_pid;
     show_boot_animation_theme(THEME_WHISTLER);
+    return display_error;
 }

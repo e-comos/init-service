@@ -5,10 +5,10 @@
 # drivers:      separate binary loaded by GRUB module to 0x700000
 # ============================================================================
 
-CC      = gcc
+CC      = x86_64-elf-gcc
 AS      = nasm
-LD      = ld
-OBJCOPY = objcopy
+LD      = x86_64-elf-ld
+OBJCOPY = x86_64-elf-objcopy
 
 ARCH = x86_64
 BITS = 64
@@ -36,6 +36,7 @@ INIT_C_SRCS = \
     $(SRCDIR)/syscalls.c \
     $(SRCDIR)/ebts_loader.c \
     $(SRCDIR)/driver_loader.c \
+    $(SRCDIR)/kbd_loader.c \
     $(SRCDIR)/boot_animation.c \
     $(SRCDIR)/boot_splash.c
 
@@ -47,6 +48,7 @@ INIT_OBJS = \
     $(OBJDIR)/syscalls.o \
     $(OBJDIR)/ebts_loader.o \
     $(OBJDIR)/driver_loader.o \
+    $(OBJDIR)/kbd_loader.o \
     $(OBJDIR)/boot_animation.o \
     $(OBJDIR)/boot_splash.o \
     $(OBJDIR)/start.o

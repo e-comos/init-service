@@ -20,7 +20,14 @@ static void* memcpy_local(void* dst, const void* src, uint64_t n) {
 int ebts_load(uint64_t src_addr, uint64_t size) {
     if (!src_addr || !size || size > 0x100000) return -1;
 
-    address_map(EBTS_BASE, EBTS_BASE, 0x3); 
+    /* The kernel has already allocated real frames for this range and mapped
+     * them user-writable, so no address_map() call is needed here.
+     *
+     * The old call was address_map(EBTS_BASE, EBTS_BASE, 0x3), which was wrong
+     * twice over: flags 0x3 lack the USER bit (so ring 3 could not write the
+     * result), and mapping virtual EBTS_BASE to physical EBTS_BASE would have
+     * replaced the kernel's frames with identity-mapped memory holding
+     * something else entirely. */
     memcpy_local((void*)EBTS_BASE, (const void*)src_addr, size);
     return 0;
 }
@@ -54,9 +61,10 @@ void ebts_launch(pcb_t* pcb) {
         "syscall\n\t"
         : /* No output */
         : "a" (SYS_THREAD_CREATE),
-          "D" (pcb->ctx.rip),  // Pass arg 1 in RDI (or whichever register your syscall_handler expects)
-          "S" (0),             // Pass arg 2 in RSI
-          "d" (0)              // Pass arg 3 in RDX
+          "D" (pcb->ctx.rip),  // arg1: user entry point
+          "S" (pcb->ctx.rsp),  // arg2: user stack pointer — must be non-zero,
+                               //       the kernel rejects anything <= 0x400000
+          "d" (0)              // arg3: unused
         : "rcx", "r11", "memory" // Clobbers saved by the syscall instruction
     );
 }

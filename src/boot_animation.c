@@ -59,9 +59,16 @@ void print_centered(const char* text, int row, uint8_t color) {
     write_cells(start_col, row, cells, len);
 }
 
-// Simple delay function without system calls
+// Delay that also yields the CPU so other threads can run
 void delay(uint32_t ms) {
     manual_delay(ms);
+
+    /* Busy-waiting alone never lets the VGA driver run: the kernel has no
+     * time-slice preemption and ipc_send() only marks the receiver READY
+     * without switching to it.  Without this yield the driver's 16-slot IPC
+     * queue fills up around the 17th message and every later
+     * ipc_send_msg_msg() fails, killing the animation halfway through. */
+    thread_yield();
 }
 
 // Draw animated progress dots

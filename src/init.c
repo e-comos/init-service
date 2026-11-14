@@ -3,6 +3,7 @@
 #include "../include/ebts_loader.h"
 #include "../include/boot_animation.h"
 #include "../include/driver_loader.h"
+#include "../include/kbd_loader.h"
 
 #define MSG_SERVICE_REGISTER    1
 #define MSG_SERVICE_LOOKUP      2
@@ -15,6 +16,8 @@ typedef struct {
     uint64_t ebts_size;
     uint64_t driver_src;
     uint64_t driver_size;
+    uint64_t kbd_src;
+    uint64_t kbd_size;
     uint32_t flags;
     uint32_t pad;
 } __attribute__((packed)) boot_info_t;
@@ -135,6 +138,13 @@ int main(void) {
 
     if (show_boot_animation(vga_pid) != 0)
         return -1;
+
+    if (binfo->kbd_src && binfo->kbd_size &&
+        kbd_load(binfo->kbd_src, binfo->kbd_size) == 0) {
+        pcb_t* kpcb = kbd_prepare_pcb();
+        if (kbd_launch(kpcb) < 0)
+            ipc_send_msg_msg(MSG_VGA_FAILED, 0, 1, 0, 0);
+    }
 
     start_core_services();
 

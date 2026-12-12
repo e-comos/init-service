@@ -1,6 +1,9 @@
 #ifndef ECOMOS_TYPES_H
 #define ECOMOS_TYPES_H
 
+#include <eclib/service_ids.h>
+#include <eclib/boot_info.h>
+
 typedef unsigned char      uint8_t;
 typedef unsigned short     uint16_t;
 typedef unsigned int       uint32_t;
@@ -15,6 +18,8 @@ typedef int                int32_t;
 #define SYS_ADDRESS_MAP     4
 #define SYS_IRQ_WAIT        5
 #define SYS_THREAD_CREATE   8
+#define SYS_MM_ALLOC_PAGES  9
+#define SYS_MM_FREE_PAGES   10
 #define IPC_MAX_DATA_SIZE   4096
 // Process types
 #define PROCESS_TYPE_KERNEL     0
@@ -22,17 +27,11 @@ typedef int                int32_t;
 #define PROCESS_TYPE_USER       2
 
 // Core service IDs
-#define SERVICE_MEMORY_MANAGER  1
-#define SERVICE_VGA_DISPLAY     2
-#define SERVICE_KEYBOARD_INPUT  3
-#define SERVICE_FILE_SYSTEM     4
-#define SERVICE_SHELL           5
-
 // Memory layout
 #define INIT_BASE       0x400000ULL
 #define EBTS_BASE       0x500000ULL
 #define SHARED_BASE     0x600000ULL
-#define EBTS_STACK_TOP  (SHARED_BASE + 0x100000ULL)
+#define EBTS_STACK_TOP  ECOMOS_EBTS_STACK_TOP
 
 typedef uint64_t process_id_t;
 typedef uint64_t service_id_t;

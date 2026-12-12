@@ -12,6 +12,6 @@ int ebts_load(uint64_t src_addr, uint64_t size);
 pcb_t* ebts_prepare_pcb(void);
 
 // Transfer control to EBTS (does not return on success)
-void ebts_launch(pcb_t* pcb);
+int ebts_launch(pcb_t* pcb);
 
 #endif

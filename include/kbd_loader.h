@@ -5,13 +5,13 @@
 #include "syscalls.h"
 
 /* Keyboard driver is a separate module from the display driver. */
-#define KBD_BASE            0x800000ULL
+#define KBD_BASE            ECOMOS_KBD_BASE
 #define KBD_PAGE_SIZE       0x1000ULL
 #define KBD_PAGE_FLAGS      0x7
-#define KBD_SOURCE_WINDOW   0x8F0000ULL
+#define KBD_SOURCE_WINDOW   ECOMOS_SERVICE_SOURCE_WINDOW
 #define KBD_SOURCE_FLAGS    0x5
-#define KBD_STACK_TOP       0x8FF000ULL
-#define KBD_STACK_BASE      0x8F8000ULL  /* 7 pages: 28 KB */
+#define KBD_STACK_TOP       ECOMOS_KBD_STACK_TOP
+#define KBD_STACK_BASE      ECOMOS_KBD_STACK_BASE
 
 int kbd_load(uint64_t src_addr, uint64_t size);
 pcb_t* kbd_prepare_pcb(void);

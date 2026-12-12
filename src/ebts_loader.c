@@ -52,14 +52,16 @@ pcb_t* ebts_prepare_pcb(void) {
     return &ebts_pcb;
 }
 
-void ebts_launch(pcb_t* pcb) {
+int ebts_launch(pcb_t* pcb) {
+    if (!pcb)
+        return -1;
     pcb->state = PROC_RUNNING;
-    
+    long result;
     // Use the native 64-bit 'syscall' instruction.
     // Avoid RCX for arguments, as 'syscall' clobbers it with the return RIP.
     __asm__ volatile (
         "syscall\n\t"
-        : /* No output */
+        : "=a" (result)
         : "a" (SYS_THREAD_CREATE),
           "D" (pcb->ctx.rip),  // arg1: user entry point
           "S" (pcb->ctx.rsp),  // arg2: user stack pointer — must be non-zero,
@@ -67,4 +69,5 @@ void ebts_launch(pcb_t* pcb) {
           "d" (0)              // arg3: unused
         : "rcx", "r11", "memory" // Clobbers saved by the syscall instruction
     );
+    return (int)result;
 }

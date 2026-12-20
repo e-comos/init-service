@@ -49,7 +49,7 @@ static int find_service(service_id_t id) {
 }
 
 static void set_profile(uint32_t thread_id, uint32_t level, uint32_t io_flags,
-                        uint32_t service_id) {
+						uint32_t service_id) {
 	int free_slot = -1;
 	for (int i = 0; i < PROFILE_LIMIT; i++) {
 		if (profiles[i].thread_id == thread_id) {
@@ -114,7 +114,7 @@ static uint32_t service_io_flags(service_id_t id) {
 }
 
 static int register_service(service_id_t id, process_id_t pid,
-                            const char* name) {
+							const char* name) {
 	int index = find_service(id);
 	if (index < 0) {
 		if (service_count >= SERVICE_LIMIT)
@@ -219,7 +219,7 @@ static void handle_service_message(ipc_message_t* msg) {
 }
 
 static int syscontrol_call(uint32_t type, const void* request,
-                           uint32_t request_size) {
+						   uint32_t request_size) {
 	if (!syscontrol_thread || request_size > IPC_MAX_DATA_SIZE ||
 	    (request_size && !request))
 		return -1;
@@ -248,7 +248,7 @@ static int syscontrol_call(uint32_t type, const void* request,
 }
 
 static int register_process_with_syscontrol(uint32_t tid,
-                                            uint32_t privilege_level) {
+											uint32_t privilege_level) {
 	if (!syscontrol_thread)
 		return 0;
 	syscontrol_register_request_t request = {
@@ -263,7 +263,7 @@ static int register_process_with_syscontrol(uint32_t tid,
 }
 
 static int wait_service_ready(uint32_t thread_id, uint32_t service_id,
-                              int allow_empty_payload) {
+							  int allow_empty_payload) {
 	for (;;) {
 		if (ipc_receive_msg(&ipc_receive_buffer, -1) != 0)
 			return -1;
@@ -288,7 +288,7 @@ static int wait_service_ready(uint32_t thread_id, uint32_t service_id,
 }
 
 static int start_vga_driver(const ecomos_boot_info_t* boot,
-                            uint32_t* vga_thread) {
+							uint32_t* vga_thread) {
 	if (!boot->vga_src || !boot->vga_size ||
 	    driver_load(boot->vga_src, boot->vga_size) != 0)
 		return -1;
@@ -325,9 +325,9 @@ static int start_kbd_driver(const ecomos_boot_info_t* boot) {
 }
 
 static int start_module_service(uint64_t source, uint64_t size,
-                                uint64_t image_base, uint64_t stack_base,
-                                uint64_t stack_top, uint32_t service_id,
-                                uint32_t io_capabilities, const char* name) {
+								uint64_t image_base, uint64_t stack_base,
+								uint64_t stack_top, uint32_t service_id,
+								uint32_t io_capabilities, const char* name) {
 	if (!source || !size ||
 	    service_load_image(source, size, image_base, stack_base, stack_top) !=
 	        0)

@@ -82,6 +82,6 @@ typedef struct {
 } service_t;
 
 int ipc_send_msg_msg(uint32_t type, uint32_t flags, uint32_t receiver_pid,
-                     uint32_t data_len, const void* data);
+					 uint32_t data_len, const void* data);
 
 #endif

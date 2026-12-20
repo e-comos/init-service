@@ -8,7 +8,7 @@
 static ipc_message_t ipc_send_buffer;
 
 int ipc_send_msg_msg(uint32_t type, uint32_t flags, uint32_t receiver_pid,
-                     uint32_t data_len, const void* data) {
+					 uint32_t data_len, const void* data) {
 	if (data_len > IPC_MAX_DATA_SIZE || (data_len && !data))
 		return -1;
 

@@ -21,7 +21,7 @@ static void memset_local(void* dst, uint8_t value, uint64_t size) {
 }
 
 int service_load_image(uint64_t source, uint64_t size, uint64_t image_base,
-                       uint64_t stack_base, uint64_t stack_top) {
+					   uint64_t stack_base, uint64_t stack_top) {
 	if (!source || !size || size > ECOMOS_SERVICE_IMAGE_MAX ||
 	    image_base < INIT_BASE || (image_base & (PAGE_SIZE - 1)) ||
 	    (stack_base & (PAGE_SIZE - 1)) || (stack_top & (PAGE_SIZE - 1)) ||
@@ -70,7 +70,7 @@ int service_load_image(uint64_t source, uint64_t size, uint64_t image_base,
 }
 
 int service_start(uint64_t entry, uint64_t stack_top,
-                  uint32_t io_capabilities) {
+				  uint32_t io_capabilities) {
 	long result;
 	__asm__ volatile("syscall\n\t"
 	                 : "=a"(result)

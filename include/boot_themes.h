@@ -4,8 +4,8 @@
 #include "../include/ecomos_types.h"
 
 // Theme selection
-#define THEME_DOTS      0
-#define THEME_WHISTLER  1
+#define THEME_DOTS 0
+#define THEME_WHISTLER 1
 
 // Theme functions
 void show_dots_animation(void);
